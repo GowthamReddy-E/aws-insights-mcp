@@ -1,0 +1,19 @@
+version: 2
+updates:
+  - package-ecosystem: pip          # updates requirements-lock.txt; pyproject ranges only if needed
+    directory: /
+    schedule:
+      interval: weekly
+    versioning-strategy: increase-if-necessary   # don't raise minimum versions in pyproject.toml
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: "chore(deps)"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "ci(deps)"

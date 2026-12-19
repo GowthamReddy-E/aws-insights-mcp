@@ -1,0 +1,2 @@
+# Keep LF everywhere (Windows checkouts too): golden-file format tests compare text exactly.
+* text=auto eol=lf
