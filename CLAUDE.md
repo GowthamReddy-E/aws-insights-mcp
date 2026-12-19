@@ -1,0 +1,35 @@
+# AWS Insights MCP server
+
+Python 3.11+ MCP server (MCP SDK v2 `MCPServer`, boto3, pydantic-settings) for investigating and
+operating AWS accounts. Read-only by default. Default branch: `aws-mcp-main`.
+The GitHub repo name has a trailing dot: remote is `https://github.com/GowthamReddy-E/aws-insights-mcp..git`.
+
+## Commands
+- Setup: `python3.12 -m venv .venv && .venv/bin/pip install -e ".[dev]" -c requirements-lock.txt`
+- Test: `.venv/bin/pytest -q` (moto, no real AWS). Lint: `.venv/bin/ruff check .`
+- Run (stdio): `.venv/bin/aws-insights-mcp` (reads `AWS_MCP_*` plus the standard boto3 env/config)
+
+## Layout
+- `config.py`: settings (`AWS_MCP_*`); `server.py`: `create_server`
+- `session.py`: `AwsSessions` (boto3 session, assume-role, client cache, region/account
+  allow-lists), `AwsError` (a `ToolError`), `explain()` maps botocore errors to short messages.
+- `audit.py`: JSON-lines audit log of write calls, secrets redacted.
+- `tools/<service>.py`: `register(t: Registrar)`; groups in `tools/__init__.py` (`sts` always on).
+  `tools/_common.py`: `run()` (boto3 in a thread + error mapping), `compact`, output budget.
+
+## Rules
+- Tool names: `<service>_<verb>_<noun>` (`ec2_list_instances`, `logs_search_events`); verbs get /
+  list / search / query / start / stop / reboot / invoke / update / delete; insight tools
+  `<service>_analyze_*` / `_explain_*`.
+- Pick the decorator by effect: `@t.read`, `@t.write`, `@t.destructive`. Read-only mode relies on it.
+- Every AWS call goes through `aws(ctx).client(service, region)` (allow-lists) inside `await run(...)`.
+  Never create boto3 clients directly in tools. Raise `AwsError` for expected failures.
+- Paginate with explicit `limit` / `next_token`; never return unbounded lists or raw object bodies.
+- Credentials: never add settings that hold keys or secrets; rely on the boto3 chain.
+- Every new tool: a moto test in `tests/test_tools.py` + README table row.
+- **Secrets:** never commit `.env` or real account IDs/ARNs. Review `git diff --staged` before committing.
+  Tests must not read real `~/.aws` or write the real audit log (`tests/conftest.py`).
+- CI job `test` is bound to required checks `test (3.11|3.12|3.13)`: never rename it or add
+  matrix keys. Bump the version in `pyproject.toml` and `__init__.py`, add a CHANGELOG entry.
+- Commits/PRs: first line `Fixes: Gowtham --> <type>: <summary>`, then sections Fixes /
+  Description / Root Cause / Test Case / Reviewers. PRs into `aws-mcp-main` use the PR template.
