@@ -15,6 +15,8 @@ The GitHub repo name has a trailing dot: remote is `https://github.com/GowthamRe
   allow-lists), `AwsError` (a `ToolError`), `explain()` maps botocore errors to short messages.
 - `audit.py`: JSON-lines audit log of write calls, secrets redacted.
 - `tools/<service>.py`: `register(t: Registrar)`; groups in `tools/__init__.py` (`sts` always on).
+  `tools/insights.py`: one-call `*_analyze_*` / `*_explain_*` tools (verdict + evidence, per-section
+  errors via `_Errors.guard`); `prompts.py`: prompts, registered only with the insights group.
   `tools/_common.py`: `run()` (boto3 in a thread + error mapping), `compact`, output budget.
 
 ## Rules
