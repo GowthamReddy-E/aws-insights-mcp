@@ -16,4 +16,10 @@
   `ecs_analyze_deployment`, `lambda_analyze_errors`, `cost_explain_spike`, each returning a
   `verdict` plus evidence, with per-section errors instead of all-or-nothing failures.
 - Prompts: `investigate_alarm`, `explain_cost_spike`, `debug_failed_deploy`.
+- CloudTrail: `cloudtrail_lookup_events`, `cloudtrail_who_changed`.
+- Cost waste: `cost_find_waste` (unattached EBS, unused Elastic IPs, long-stopped instances, old
+  snapshots, idle instances, load balancers without targets; approximate monthly savings).
+- RDS: `rds_list_instances`, `rds_get_instance`, `rds_list_clusters`, `rds_analyze_performance`.
+- Load balancers: `elb_list_load_balancers`, `elb_get_load_balancer`, `elb_get_target_health`,
+  `elb_analyze_health`.
 - Tests with moto (no real AWS needed).
