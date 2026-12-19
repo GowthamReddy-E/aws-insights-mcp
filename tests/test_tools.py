@@ -37,3 +37,25 @@ async def test_sts_is_always_on_and_read_only():
     assert all(t.annotations.read_only_hint for t in tools)
     if init is not None:
         assert init.server_info.name == "aws"
+
+
+# ---- registration -------------------------------------------------------------------------
+
+async def test_all_milestone_2_tools_are_registered_and_read_only():
+    async with Client(server()) as c:
+        tools = (await c.list_tools()).tools
+    names = {t.name for t in tools}
+    assert {"ec2_list_instances", "ec2_get_instance", "ec2_list_security_groups",
+            "s3_list_buckets", "s3_list_objects", "s3_get_object", "logs_list_groups",
+            "logs_search_events", "logs_query_insights", "cloudwatch_list_alarms",
+            "cloudwatch_get_metric", "ecs_list_clusters", "ecs_list_services",
+            "ecs_get_service", "ecs_list_tasks", "lambda_list_functions",
+            "lambda_get_function", "cloudformation_list_stacks", "cloudformation_get_stack",
+            "cloudformation_list_stack_events", "iam_get_role", "iam_simulate_policy",
+            "cost_get_spend", "cost_get_forecast", "sts_whoami"} == names
+    assert all(t.annotations.read_only_hint for t in tools)
+
+
+async def test_toolsets_pick_groups():
+    assert await tool_names(aws_mcp_toolsets="lambda") == {
+        "sts_whoami", "lambda_list_functions", "lambda_get_function"}

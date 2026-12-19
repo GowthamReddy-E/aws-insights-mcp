@@ -22,6 +22,7 @@ def _isolated_env(tmp_path, monkeypatch):
     monkeypatch.setenv("AWS_ACCESS_KEY_ID", "testing")
     monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "testing")
     monkeypatch.setenv("AWS_DEFAULT_REGION", REGION)
+    monkeypatch.setenv("AWS_EC2_METADATA_DISABLED", "true")  # no instance-metadata network calls
     path = tmp_path / "audit.jsonl"
     monkeypatch.setenv("AWS_MCP_AUDIT_LOG", str(path))
     with mock_aws():

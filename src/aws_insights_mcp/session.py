@@ -55,8 +55,8 @@ def explain(e: Exception) -> AwsError:
                             "(e.g. `aws sso login`) and retry.")
         if code in _DENIED_CODES:
             return AwsError(f"Access denied for {op} ({code}): {msg}. The IAM identity needs "
-                            "this permission (the AWS-managed ReadOnlyAccess policy covers "
-                            "all read tools).")
+                            "this permission; docs/iam-policy-readonly.json lists what the "
+                            "read tools need.")
         return AwsError(f"{op} failed ({code}): {msg}")
     if isinstance(e, NoCredentialsError):
         return AwsError("No AWS credentials found. Set AWS_PROFILE (or AWS_MCP_PROFILE), run "
@@ -171,5 +171,13 @@ class AwsSessions:
     def client(self, service: str, region: str | None = None) -> Any:
         """A cached boto3 client, after the region and account checks."""
         region = self.resolve_region(region)
+        self.identity(region)
+        return self._raw_client(service, region)
+
+    def global_client(self, service: str, region: str | None = None) -> Any:
+        """A client for a global (non-regional) service such as IAM, Cost Explorer or S3
+        ListBuckets. The region allow-list doesn't apply (there is no region to pick); the
+        account allow-list does. `region` pins the endpoint (Cost Explorer: us-east-1)."""
+        region = region or self.default_region or "us-east-1"
         self.identity(region)
         return self._raw_client(service, region)
