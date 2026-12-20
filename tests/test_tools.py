@@ -54,7 +54,12 @@ async def test_all_tools_and_prompts_are_registered_and_read_only():
             "cloudformation_list_stack_events", "iam_get_role", "iam_simulate_policy",
             "cost_get_spend", "cost_get_forecast", "sts_whoami", "cloudwatch_analyze_alarm",
             "cloudformation_analyze_stack_failure", "ecs_analyze_deployment",
-            "lambda_analyze_errors", "cost_explain_spike"} == names
+            "lambda_analyze_errors", "cost_explain_spike", "cloudtrail_lookup_events",
+            "cloudtrail_who_changed", "cost_find_waste", "rds_list_instances",
+            "rds_get_instance", "rds_list_clusters", "rds_analyze_performance",
+            "elb_list_load_balancers", "elb_get_load_balancer", "elb_get_target_health",
+            "elb_analyze_health"} == names
+    assert len(names) == 41
     assert all(t.annotations.read_only_hint for t in tools)
     async with Client(server()) as c:
         prompts = {p.name for p in (await c.list_prompts()).prompts}

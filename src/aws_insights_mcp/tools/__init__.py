@@ -10,32 +10,39 @@ from aws_insights_mcp.audit import AuditLog
 from aws_insights_mcp.config import Settings
 from aws_insights_mcp.tools import (
     cloudformation,
+    cloudtrail,
     cloudwatch,
     cost,
     ec2,
     ecs,
+    elb,
     iam,
     insights,
+    insights_ops,
     lambda_,
     logs,
+    rds,
     s3,
     sts,
 )
 from aws_insights_mcp.tools._common import Registrar
 
-# Toolset name (used in AWS_MCP_TOOLSETS) -> module. Named after the AWS service.
-TOOLSETS: dict[str, ModuleType] = {
-    "sts": sts,
-    "ec2": ec2,
-    "s3": s3,
-    "logs": logs,
-    "cloudwatch": cloudwatch,
-    "ecs": ecs,
-    "lambda": lambda_,
-    "cloudformation": cloudformation,
-    "iam": iam,
-    "cost": cost,
-    "insights": insights,
+# Toolset name (used in AWS_MCP_TOOLSETS) -> modules. Named after the AWS service.
+TOOLSETS: dict[str, tuple[ModuleType, ...]] = {
+    "sts": (sts,),
+    "ec2": (ec2,),
+    "s3": (s3,),
+    "logs": (logs,),
+    "cloudwatch": (cloudwatch,),
+    "ecs": (ecs,),
+    "lambda": (lambda_,),
+    "cloudformation": (cloudformation,),
+    "cloudtrail": (cloudtrail,),
+    "rds": (rds,),
+    "elb": (elb,),
+    "iam": (iam,),
+    "cost": (cost,),
+    "insights": (insights, insights_ops),
 }
 
 # Always registered, even when AWS_MCP_TOOLSETS picks other groups: the model needs to know
@@ -46,7 +53,8 @@ ALWAYS_ON = {"sts"}
 def register_all(mcp: MCPServer, settings: Settings, audit: AuditLog | None = None) -> None:
     t = Registrar(mcp, settings, audit)
     selected = settings.toolset_list
-    for name, module in TOOLSETS.items():
+    for name, modules in TOOLSETS.items():
         if selected and name not in selected and name not in ALWAYS_ON:
             continue
-        module.register(t)
+        for module in modules:
+            module.register(t)

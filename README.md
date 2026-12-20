@@ -8,7 +8,7 @@ assistants (Claude Code, Claude Desktop, Cursor, ...) investigate and operate AW
 - **Region and account allow-lists** so the model can't wander into production by accident.
 - **Small outputs.** Results are compacted and capped.
 
-> Work in progress (milestone 3 of 5: insight tools and prompts). See [PROJECT_PLAN.md](PROJECT_PLAN.md) for the roadmap.
+> Work in progress: 41 read-only tools (milestones 1-3 plus CloudTrail, cost waste, RDS and load balancers). See [PROJECT_PLAN.md](PROJECT_PLAN.md) for the roadmap.
 
 ## Install
 
@@ -79,6 +79,13 @@ ISO dates.
 | `iam_simulate_policy` | iam | can this identity do these actions? (IAM policy simulator) |
 | `cost_get_spend` | cost | spend by service / account / region / usage type, per day or month |
 | `cost_get_forecast` | cost | forecast for the next N days with an 80% interval |
+| `cloudtrail_lookup_events` | cloudtrail | who did what: search events by resource, event name or user (write events by default) |
+| `rds_list_instances` | rds | DB instances with engine, class, status, Multi-AZ, storage |
+| `rds_get_instance` | rds | configuration, backups, pending changes, and the last 24 h of RDS events |
+| `rds_list_clusters` | rds | Aurora / Multi-AZ clusters with writer and readers |
+| `elb_list_load_balancers` | elb | ALBs / NLBs with type, scheme, state, DNS |
+| `elb_get_load_balancer` | elb | listeners, target groups, health checks, target health counts |
+| `elb_get_target_health` | elb | every target's state with AWS's reason |
 
 ### Insight tools (one call answers "why?")
 
@@ -92,6 +99,10 @@ are listed in `errors` and the rest still comes back.
 | `ecs_analyze_deployment` | rollout state, stop reasons and exit codes, problem events, target health, last log lines of stopped containers |
 | `lambda_analyze_errors` | invocations, errors, error rate, throttles, max duration vs timeout, top error lines |
 | `cost_explain_spike` | one day vs the previous N days by service, then the top service by usage type (2-3 Cost Explorer requests) |
+| `cloudtrail_who_changed` | latest change to a resource, changes grouped by identity, failed attempts, timeline |
+| `cost_find_waste` | unattached volumes, unused Elastic IPs, long-stopped instances, old snapshots, idle instances, load balancers without targets, with estimated monthly savings |
+| `rds_analyze_performance` | CPU, memory, storage, latency, I/O queue, credits, replica lag, flags and recent events |
+| `elb_analyze_health` | unhealthy targets with reasons; 5xx split between load balancer and app; p99 latency |
 
 ### Prompts
 

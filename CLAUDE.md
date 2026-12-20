@@ -17,7 +17,8 @@ old trailing-dot name broke Windows checkouts).
 - `audit.py`: JSON-lines audit log of write calls, secrets redacted.
 - `tools/<service>.py`: `register(t: Registrar)`; groups in `tools/__init__.py` (`sts` always on).
   `tools/insights.py`: one-call `*_analyze_*` / `*_explain_*` tools (verdict + evidence, per-section
-  errors via `_Errors.guard`); `prompts.py`: prompts, registered only with the insights group.
+  errors via `_Errors.guard`); `tools/insights_ops.py`: more of them (CloudTrail, waste, RDS, ELB),
+  same `insights` group; `prompts.py`: prompts, registered only with the insights group.
   `tools/_common.py`: `run()` (boto3 in a thread + error mapping), `compact`, output budget.
 
 ## Rules
