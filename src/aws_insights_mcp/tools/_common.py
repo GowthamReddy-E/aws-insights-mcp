@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import datetime as dt
 import functools
 import json
+import re
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -15,7 +17,7 @@ from mcp_types import ToolAnnotations
 
 from aws_insights_mcp.audit import AuditLog
 from aws_insights_mcp.config import Settings
-from aws_insights_mcp.session import AwsSessions, explain
+from aws_insights_mcp.session import AwsError, AwsSessions, explain
 
 _READ = ToolAnnotations(read_only_hint=True, open_world_hint=True)
 _WRITE = ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=True)
@@ -46,10 +48,64 @@ async def run(fn: Callable[[], T]) -> T:
         raise explain(e) from e
 
 
+# ---- inputs ---------------------------------------------------------------------------------
+
+_REL_RX = re.compile(r"^(\d+)\s*([smhdw])$")
+_UNITS = {"s": "seconds", "m": "minutes", "h": "hours", "d": "days", "w": "weeks"}
+
+
+def now() -> dt.datetime:
+    return dt.datetime.now(dt.UTC)
+
+
+def parse_time(value: str, default: dt.datetime | None = None) -> dt.datetime:
+    """'' or 'now' -> now (or `default`); '15m', '3h', '2d', '1w' -> that long ago;
+    otherwise an ISO date/time (naive values are UTC)."""
+    value = (value or "").strip().lower()
+    if not value:
+        return default or now()
+    if value == "now":
+        return now()
+    m = _REL_RX.match(value)
+    if m:
+        return now() - dt.timedelta(**{_UNITS[m.group(2)]: int(m.group(1))})
+    try:
+        t = dt.datetime.fromisoformat(value.upper().replace("Z", "+00:00"))
+    except ValueError:
+        raise AwsError(f"Can't read time '{value}': use e.g. '30m', '6h', '2d' or "
+                       "'2026-12-01T10:00:00Z'.") from None
+    return t if t.tzinfo else t.replace(tzinfo=dt.UTC)
+
+
+def time_range(start: str, end: str, default_start: str = "1h") -> tuple[dt.datetime, dt.datetime]:
+    t_end = parse_time(end)
+    t_start = parse_time(start or default_start)
+    if t_start >= t_end:
+        raise AwsError(f"start ({t_start.isoformat()}) must be before end ({t_end.isoformat()}).")
+    return t_start, t_end
+
+
+def clamp(limit: int, maximum: int, minimum: int = 1) -> int:
+    return max(minimum, min(int(limit), maximum))
+
+
+def tags_dict(tags: list[dict] | None) -> dict[str, str]:
+    """[{'Key': k, 'Value': v}] (EC2, CFN, ...) -> {k: v}."""
+    return {t.get("Key", t.get("key", "")): t.get("Value", t.get("value", "")) for t in tags or []}
+
+
+def page(items: list, next_token: str | None, **extra: Any) -> dict:
+    """Standard list result: the items, a count, and `next_token` when there are more."""
+    return {"count": len(items), **extra, "items": items, "next_token": next_token}
+
+
 # ---- output ---------------------------------------------------------------------------------
 
 def compact(value: Any) -> Any:
-    """Drop null / empty values (and boto3's ResponseMetadata) so outputs stay small."""
+    """Drop null / empty values (and boto3's ResponseMetadata) so outputs stay small;
+    datetimes become ISO strings."""
+    if isinstance(value, dt.datetime):
+        return value.isoformat(timespec="seconds")
     if isinstance(value, dict):
         out = {}
         for k, v in value.items():

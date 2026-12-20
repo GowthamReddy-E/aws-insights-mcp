@@ -8,12 +8,12 @@ assistants (Claude Code, Claude Desktop, Cursor, ...) investigate and operate AW
 - **Region and account allow-lists** so the model can't wander into production by accident.
 - **Small outputs.** Results are compacted and capped.
 
-> Work in progress (milestone 1 of 5). See [PROJECT_PLAN.md](PROJECT_PLAN.md) for the roadmap.
+> Work in progress (milestone 2 of 5: read tools). See [PROJECT_PLAN.md](PROJECT_PLAN.md) for the roadmap.
 
 ## Install
 
 ```bash
-git clone https://github.com/GowthamReddy-E/aws-insights-mcp..git aws-insights-mcp
+git clone https://github.com/GowthamReddy-E/aws-insights-mcp.git
 cd aws-insights-mcp
 python3.12 -m venv .venv && .venv/bin/pip install -e . -c requirements-lock.txt
 ```
@@ -48,9 +48,44 @@ For SSO profiles, run `aws sso login --profile my-profile` first.
 
 ## Tools
 
-| Tool | Group | Effect | What it does |
-|------|-------|--------|--------------|
-| `sts_whoami` | sts | read | account, ARN, region and safety settings the server is using |
+All tools below are read-only. Most take an optional `region`; list tools take `limit` and
+return `next_token` when there are more results. Times accept `30m`, `6h`, `2d`, `1w` (ago) or
+ISO dates.
+
+| Tool | Group | What it does |
+|------|-------|--------------|
+| `sts_whoami` | sts | account, ARN, region and safety settings the server is using |
+| `ec2_list_instances` | ec2 | instances, filtered by state, Name tag, any tag or IDs |
+| `ec2_get_instance` | ec2 | one instance: network, security groups, IAM role, volumes, status checks |
+| `ec2_list_security_groups` | ec2 | inbound rules summarized; rules open to the internet flagged |
+| `s3_list_buckets` | s3 | buckets with creation date and region |
+| `s3_list_objects` | s3 | objects and sub-folders under a prefix |
+| `s3_get_object` | s3 | the start of a text object (max 200 KB); binary objects return metadata only |
+| `logs_list_groups` | logs | log groups with size and retention |
+| `logs_search_events` | logs | filter-pattern search in one log group |
+| `logs_query_insights` | logs | Logs Insights query; waits up to 60 s, resumable with `query_id` |
+| `cloudwatch_list_alarms` | cloudwatch | metric and composite alarms, by state or name prefix |
+| `cloudwatch_get_metric` | cloudwatch | min / max / avg / latest plus up to 60 points for one metric |
+| `ecs_list_clusters` | ecs | clusters with service and task counts |
+| `ecs_list_services` | ecs | services with counts and rollout state |
+| `ecs_get_service` | ecs | deployments, recent events, load balancers, network |
+| `ecs_list_tasks` | ecs | running or stopped tasks with exit codes and stop reasons |
+| `lambda_list_functions` | lambda | functions with runtime, memory, timeout |
+| `lambda_get_function` | lambda | configuration and state; env var **names** only, never values |
+| `cloudformation_list_stacks` | cloudformation | stacks: active, problem (failed / rolled back), all, or one status |
+| `cloudformation_get_stack` | cloudformation | status, parameters, outputs, tags, resources by status, failed resources |
+| `cloudformation_list_stack_events` | cloudformation | events newest first; `failed_only` for root causes |
+| `iam_get_role` | iam | trust policy, attached and inline policies, last used |
+| `iam_simulate_policy` | iam | can this identity do these actions? (IAM policy simulator) |
+| `cost_get_spend` | cost | spend by service / account / region / usage type, per day or month |
+| `cost_get_forecast` | cost | forecast for the next N days with an 80% interval |
+
+**IAM permissions:** [docs/iam-policy-readonly.json](docs/iam-policy-readonly.json) lists exactly
+what the read tools need. Note `s3:GetObject` and `lambda:GetFunction` can expose data: the server
+caps object reads and hides Lambda env values, but the permission itself allows more.
+
+**Cost Explorer** charges USD 0.01 per API request; each `cost_*` tool call makes one request per
+result page.
 
 ## Development
 

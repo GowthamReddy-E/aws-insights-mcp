@@ -2,7 +2,8 @@
 
 Python 3.11+ MCP server (MCP SDK v2 `MCPServer`, boto3, pydantic-settings) for investigating and
 operating AWS accounts. Read-only by default. Default branch: `aws-mcp-main`.
-The GitHub repo name has a trailing dot: remote is `https://github.com/GowthamReddy-E/aws-insights-mcp..git`.
+Repo: https://github.com/GowthamReddy-E/aws-insights-mcp (renamed from `aws-insights-mcp.`; the
+old trailing-dot name broke Windows checkouts).
 
 ## Commands
 - Setup: `python3.12 -m venv .venv && .venv/bin/pip install -e ".[dev]" -c requirements-lock.txt`
