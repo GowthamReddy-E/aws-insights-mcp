@@ -8,6 +8,7 @@ from aws_insights_mcp.session import AwsError
 from aws_insights_mcp.tools._common import Registrar, aws, clamp, page, run
 
 MAX_EVENTS = 15
+MAX_CLUSTERS = 500
 
 
 def _short(arn: str | None) -> str | None:
@@ -56,8 +57,8 @@ def register(t: Registrar) -> None:
 
         def work() -> dict:
             ecs = aws(ctx).client("ecs", region)
-            arns = [a for p in ecs.get_paginator("list_clusters").paginate()
-                    for a in p["clusterArns"]]
+            arns = [a for p in ecs.get_paginator("list_clusters").paginate(
+                PaginationConfig={"MaxItems": MAX_CLUSTERS}) for a in p["clusterArns"]]
             items = []
             for i in range(0, len(arns), 100):
                 for c in ecs.describe_clusters(clusters=arns[i:i + 100])["clusters"]:
@@ -65,7 +66,7 @@ def register(t: Registrar) -> None:
                                   "services": c.get("activeServicesCount"),
                                   "running_tasks": c.get("runningTasksCount"),
                                   "pending_tasks": c.get("pendingTasksCount")})
-            return page(items, None)
+            return page(items, None, truncated=len(arns) >= MAX_CLUSTERS or None)
 
         return await run(work)
 

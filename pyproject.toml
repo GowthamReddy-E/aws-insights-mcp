@@ -35,6 +35,9 @@ aws-insights-mcp = "aws_insights_mcp.__main__:main"
 Homepage = "https://github.com/GowthamReddy-E/aws-insights-mcp"
 Issues = "https://github.com/GowthamReddy-E/aws-insights-mcp/issues"
 
+[tool.hatch.build.targets.sdist]
+exclude = [".github", "CLAUDE.md", "PROJECT_PLAN.md", ".gitattributes"]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/aws_insights_mcp"]
 
@@ -44,6 +47,11 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# Demo scenes are terminal text and SVG templates; the engine is shared with the Jenkins repo.
+"docs/demo/*" = ["E501"]
+"tests/test_demo.py" = ["E501"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

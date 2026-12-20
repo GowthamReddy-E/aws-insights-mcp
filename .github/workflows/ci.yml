@@ -39,3 +39,20 @@ jobs:
           python-version: "3.12"
       - run: pip install -e ".[dev]" -c requirements-lock.txt
       - run: pytest
+
+  # Builds the sdist + wheel, installs the wheel WITHOUT dev extras in a clean venv, and starts the
+  # real server over stdio (scripts/smoke_test.py). Catches missing runtime deps / package data.
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install build twine
+      - run: python -m build
+      - run: twine check --strict dist/*
+      - run: |
+          python -m venv /tmp/clean
+          /tmp/clean/bin/pip install dist/*.whl -c requirements-lock.txt
+          /tmp/clean/bin/python scripts/smoke_test.py /tmp/clean/bin/aws-insights-mcp
