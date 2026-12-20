@@ -12,6 +12,14 @@ assistants (Claude Code, Claude Desktop, Cursor, ...) investigate and operate AW
 
 ## Install
 
+From PyPI (after the first release) with [uv](https://docs.astral.sh/uv/), no clone needed:
+
+```bash
+uvx aws-insights-mcp            # or: pip install aws-insights-mcp
+```
+
+From source:
+
 ```bash
 git clone https://github.com/GowthamReddy-E/aws-insights-mcp.git
 cd aws-insights-mcp
@@ -25,10 +33,20 @@ Requires Python 3.11+.
 ```bash
 claude mcp add aws --scope user \
   -e AWS_PROFILE=my-profile -e AWS_MCP_REGION=us-east-1 \
-  -- /path/to/aws-insights-mcp/.venv/bin/aws-insights-mcp
+  -e AWS_MCP_ALLOWED_ACCOUNTS=123456789012 \
+  -- uvx aws-insights-mcp
 ```
 
-For SSO profiles, run `aws sso login --profile my-profile` first.
+(From source, use `-- /path/to/aws-insights-mcp/.venv/bin/aws-insights-mcp` instead of `uvx`.)
+For SSO profiles, run `aws sso login --profile my-profile` first. Use a role with only
+[docs/iam-policy-readonly.json](docs/iam-policy-readonly.json); see [SECURITY.md](SECURITY.md).
+
+Other clients (Claude Desktop, Cursor) take the same command in their JSON config:
+
+```json
+{"mcpServers": {"aws": {"command": "uvx", "args": ["aws-insights-mcp"],
+  "env": {"AWS_PROFILE": "my-profile", "AWS_MCP_REGION": "us-east-1"}}}}
+```
 
 ## Configuration
 
@@ -121,6 +139,12 @@ caps object reads and hides Lambda env values, but the permission itself allows 
 **Cost Explorer** charges USD 0.01 per API request; each `cost_*` tool call makes one request per
 result page.
 
+## Limits for large accounts
+
+List tools page with `limit` / `next_token`. `cost_find_waste` scans at most 2000 items per
+category, checks at most 50 load balancers and 30 instances' CPU (configurable), and stops after
+90 s, listing anything skipped under `errors`. `ecs_list_clusters` returns at most 500 clusters.
+
 ## Development
 
 ```bash
@@ -128,6 +152,8 @@ result page.
 .venv/bin/pytest -q        # AWS is mocked with moto; no real account needed
 .venv/bin/ruff check .
 ```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the PR process and releasing.
 
 ## License
 

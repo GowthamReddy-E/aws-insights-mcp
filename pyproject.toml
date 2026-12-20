@@ -35,6 +35,9 @@ aws-insights-mcp = "aws_insights_mcp.__main__:main"
 Homepage = "https://github.com/GowthamReddy-E/aws-insights-mcp"
 Issues = "https://github.com/GowthamReddy-E/aws-insights-mcp/issues"
 
+[tool.hatch.build.targets.sdist]
+exclude = [".github", "CLAUDE.md", "PROJECT_PLAN.md", ".gitattributes"]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/aws_insights_mcp"]
 

@@ -218,3 +218,30 @@ def test_stop_date_parses_real_aws_format():
 
     assert _STOPPED_AT_RX.search("User initiated (2026-01-02 03:04:05 GMT)").group(1) == \
         "2026-01-02 03:04:05"
+
+
+async def test_cost_find_waste_caps_scans_and_time(monkeypatch):
+    from aws_insights_mcp.tools import insights_ops
+
+    ec2 = boto3.client("ec2")
+    for _ in range(3):
+        ec2.create_volume(Size=10, VolumeType="gp2", AvailabilityZone="us-east-1a")
+    monkeypatch.setattr(insights_ops, "MAX_SCAN", 2)
+    r = await call("cost_find_waste")
+    assert len(r["findings"]["unattached_volumes"]) == 2
+    assert "Scanned only the first 2" in r["errors"]["describe_volumes:capped"]
+
+    monkeypatch.setattr(insights_ops, "WASTE_TIME_BUDGET_S", -1)
+    r = await call("cost_find_waste")
+    assert "time budget" in r["errors"]["unattached_volumes"]
+    assert r["est_monthly_savings_usd"] == 0
+
+
+async def test_ecs_list_clusters_is_capped(monkeypatch):
+    from aws_insights_mcp.tools import ecs
+
+    for i in range(3):
+        boto3.client("ecs").create_cluster(clusterName=f"c{i}")
+    monkeypatch.setattr(ecs, "MAX_CLUSTERS", 2)
+    r = await call("ecs_list_clusters")
+    assert r["count"] == 2 and r["truncated"] is True

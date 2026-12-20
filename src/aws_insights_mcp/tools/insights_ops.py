@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import datetime as dt
 import re
+import time
 from collections import Counter
 from typing import Any
 
@@ -27,6 +28,11 @@ SNAPSHOT_GB_MONTH = 0.05  # upper bound: snapshots are incremental
 PUBLIC_IPV4_MONTH = 3.65  # USD 0.005 per hour
 LB_MONTH = 16.43  # ALB/NLB hourly charge only, no LCUs
 IDLE_CPU_PCT = 5.0
+# Large-account limits for cost_find_waste: items scanned per category, load balancers checked
+# (each costs 1 + target-group calls), and total wall time before remaining sections are skipped.
+MAX_SCAN = 2000
+MAX_LBS_CHECKED = 50
+WASTE_TIME_BUDGET_S = 90
 # "User initiated (2026-12-01 10:00:00 GMT)"; unparseable reasons count as long-stopped.
 _STOPPED_AT_RX = re.compile(r"\((\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) (?:GMT|UTC)\)")
 
@@ -71,8 +77,16 @@ def _who_changed(sessions: AwsSessions, resource: str, start: dt.datetime, end: 
 
 # ---- wasted spend ---------------------------------------------------------------------------
 
-def _paginate(client: Any, op: str, key: str, **kw: Any) -> list[dict]:
-    return [x for p in client.get_paginator(op).paginate(**kw) for x in p.get(key, [])]
+def _paginate(client: Any, op: str, key: str, errors: _Errors | None = None,
+              max_items: int | None = None, **kw: Any) -> list[dict]:
+    """Paginate up to `max_items` (default MAX_SCAN); note in `errors` when the cap was hit."""
+    max_items = max_items or MAX_SCAN
+    out = [x for p in client.get_paginator(op).paginate(
+        **kw, PaginationConfig={"MaxItems": max_items}) for x in p.get(key, [])]
+    if errors is not None and len(out) >= max_items:
+        errors.items[f"{op}:capped"] = (f"Scanned only the first {max_items} results of {op}; "
+                                        "findings may be incomplete.")
+    return out
 
 
 def _find_waste(sessions: AwsSessions, region: str | None, idle_days: int,
@@ -80,16 +94,23 @@ def _find_waste(sessions: AwsSessions, region: str | None, idle_days: int,
     errors = _Errors()
     ec2 = sessions.client("ec2", region)
     findings: dict[str, list[dict]] = {}
+    deadline = time.monotonic() + WASTE_TIME_BUDGET_S
+
+    def section(name: str, fn: Any) -> list[dict]:
+        if time.monotonic() > deadline:
+            errors.items[name] = f"Skipped: the {WASTE_TIME_BUDGET_S} s time budget ran out."
+            return []
+        return errors.guard(name, fn, [])
 
     def volumes() -> list[dict]:
-        vols = _paginate(ec2, "describe_volumes", "Volumes",
+        vols = _paginate(ec2, "describe_volumes", "Volumes", errors,
                          Filters=[{"Name": "status", "Values": ["available"]}])
         return [{"volume_id": v["VolumeId"], "size_gb": v["Size"], "type": v["VolumeType"],
                  "created": v.get("CreateTime"),
                  "est_monthly_usd": round(v["Size"] * EBS_GB_MONTH.get(v["VolumeType"], 0.10),
                                           2)} for v in vols]
 
-    findings["unattached_volumes"] = errors.guard("unattached_volumes", volumes, [])
+    findings["unattached_volumes"] = section("unattached_volumes", volumes)
 
     def addresses() -> list[dict]:
         return [{"public_ip": a.get("PublicIp"), "allocation_id": a.get("AllocationId"),
@@ -97,12 +118,12 @@ def _find_waste(sessions: AwsSessions, region: str | None, idle_days: int,
                 for a in ec2.describe_addresses()["Addresses"]
                 if not a.get("AssociationId") and not a.get("InstanceId")]
 
-    findings["unused_elastic_ips"] = errors.guard("unused_elastic_ips", addresses, [])
+    findings["unused_elastic_ips"] = section("unused_elastic_ips", addresses)
 
     def stopped() -> list[dict]:
         out = []
         cutoff = now() - dt.timedelta(days=idle_days)
-        for res in _paginate(ec2, "describe_instances", "Reservations",
+        for res in _paginate(ec2, "describe_instances", "Reservations", errors,
                              Filters=[{"Name": "instance-state-name", "Values": ["stopped"]}]):
             for i in res["Instances"]:
                 m = _STOPPED_AT_RX.search(i.get("StateTransitionReason") or "")
@@ -123,11 +144,12 @@ def _find_waste(sessions: AwsSessions, region: str | None, idle_days: int,
                             "attached_gb": gb, "est_monthly_usd": round(cost, 2)})
         return out
 
-    findings["long_stopped_instances"] = errors.guard("long_stopped_instances", stopped, [])
+    findings["long_stopped_instances"] = section("long_stopped_instances", stopped)
 
     def snapshots() -> list[dict]:
         cutoff = now() - dt.timedelta(days=snapshot_age_days)
-        old = [s for s in _paginate(ec2, "describe_snapshots", "Snapshots", OwnerIds=["self"])
+        old = [s for s in _paginate(ec2, "describe_snapshots", "Snapshots", errors,
+                                          OwnerIds=["self"])
                if s.get("StartTime") and s["StartTime"] < cutoff]
         old.sort(key=lambda s: -s.get("VolumeSize", 0))
         return [{"snapshot_id": s["SnapshotId"], "size_gb": s.get("VolumeSize"),
@@ -136,11 +158,12 @@ def _find_waste(sessions: AwsSessions, region: str | None, idle_days: int,
                  "est_monthly_usd": round(s.get("VolumeSize", 0) * SNAPSHOT_GB_MONTH, 2)}
                 for s in old]
 
-    findings["old_snapshots"] = errors.guard("old_snapshots", snapshots, [])
+    findings["old_snapshots"] = section("old_snapshots", snapshots)
 
     def idle_instances() -> list[dict]:
-        running = [i for res in _paginate(ec2, "describe_instances", "Reservations", Filters=[
-            {"Name": "instance-state-name", "Values": ["running"]}]) for i in res["Instances"]]
+        reservations = _paginate(ec2, "describe_instances", "Reservations", errors, Filters=[
+            {"Name": "instance-state-name", "Values": ["running"]}])
+        running = [i for res in reservations for i in res["Instances"]]
         end = now()
         start = end - dt.timedelta(days=idle_days)
         out = []
@@ -160,12 +183,16 @@ def _find_waste(sessions: AwsSessions, region: str | None, idle_days: int,
                                               f"{len(running)} running instances.")
         return out
 
-    findings["idle_instances"] = errors.guard("idle_instances", idle_instances, [])
+    findings["idle_instances"] = section("idle_instances", idle_instances)
 
     def idle_lbs() -> list[dict]:
         elb = sessions.client("elbv2", region)
         out = []
-        for lb in _paginate(elb, "describe_load_balancers", "LoadBalancers"):
+        lbs = _paginate(elb, "describe_load_balancers", "LoadBalancers", errors)
+        if len(lbs) > MAX_LBS_CHECKED:
+            errors.items["load_balancers_without_targets:capped"] = (
+                f"Checked the first {MAX_LBS_CHECKED} of {len(lbs)} load balancers.")
+        for lb in lbs[:MAX_LBS_CHECKED]:
             tgs = elb.describe_target_groups(LoadBalancerArn=lb["LoadBalancerArn"])[
                 "TargetGroups"]
             registered = sum(len(target_health(elb, tg["TargetGroupArn"])["targets"])
@@ -175,8 +202,8 @@ def _find_waste(sessions: AwsSessions, region: str | None, idle_days: int,
                             "target_groups": len(tgs), "est_monthly_usd": LB_MONTH})
         return out
 
-    findings["load_balancers_without_targets"] = errors.guard(
-        "load_balancers_without_targets", idle_lbs, [])
+    findings["load_balancers_without_targets"] = section("load_balancers_without_targets",
+                                                         idle_lbs)
 
     totals = {k: round(sum(x.get("est_monthly_usd", 0) for x in v), 2)
               for k, v in findings.items()}

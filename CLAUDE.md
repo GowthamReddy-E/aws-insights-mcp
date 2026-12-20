@@ -9,6 +9,9 @@ old trailing-dot name broke Windows checkouts).
 - Setup: `python3.12 -m venv .venv && .venv/bin/pip install -e ".[dev]" -c requirements-lock.txt`
 - Test: `.venv/bin/pytest -q` (moto, no real AWS). Lint: `.venv/bin/ruff check .`
 - Run (stdio): `.venv/bin/aws-insights-mcp` (reads `AWS_MCP_*` plus the standard boto3 env/config)
+- Packaging check: `uv build && python scripts/smoke_test.py <venv>/bin/aws-insights-mcp` (CI job
+  `package`); release = push tag `v<version>` (`.github/workflows/release.yml`, see CONTRIBUTING.md).
+  Update `EXPECTED_TOOLS` in `scripts/smoke_test.py` when adding tools.
 
 ## Layout
 - `config.py`: settings (`AWS_MCP_*`); `server.py`: `create_server`
