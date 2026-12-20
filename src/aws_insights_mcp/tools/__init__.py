@@ -15,6 +15,7 @@ from aws_insights_mcp.tools import (
     ec2,
     ecs,
     iam,
+    insights,
     lambda_,
     logs,
     s3,
@@ -34,6 +35,7 @@ TOOLSETS: dict[str, ModuleType] = {
     "cloudformation": cloudformation,
     "iam": iam,
     "cost": cost,
+    "insights": insights,
 }
 
 # Always registered, even when AWS_MCP_TOOLSETS picks other groups: the model needs to know

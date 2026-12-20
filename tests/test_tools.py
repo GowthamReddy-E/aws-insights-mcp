@@ -41,7 +41,7 @@ async def test_sts_is_always_on_and_read_only():
 
 # ---- registration -------------------------------------------------------------------------
 
-async def test_all_milestone_2_tools_are_registered_and_read_only():
+async def test_all_tools_and_prompts_are_registered_and_read_only():
     async with Client(server()) as c:
         tools = (await c.list_tools()).tools
     names = {t.name for t in tools}
@@ -52,8 +52,15 @@ async def test_all_milestone_2_tools_are_registered_and_read_only():
             "ecs_get_service", "ecs_list_tasks", "lambda_list_functions",
             "lambda_get_function", "cloudformation_list_stacks", "cloudformation_get_stack",
             "cloudformation_list_stack_events", "iam_get_role", "iam_simulate_policy",
-            "cost_get_spend", "cost_get_forecast", "sts_whoami"} == names
+            "cost_get_spend", "cost_get_forecast", "sts_whoami", "cloudwatch_analyze_alarm",
+            "cloudformation_analyze_stack_failure", "ecs_analyze_deployment",
+            "lambda_analyze_errors", "cost_explain_spike"} == names
     assert all(t.annotations.read_only_hint for t in tools)
+    async with Client(server()) as c:
+        prompts = {p.name for p in (await c.list_prompts()).prompts}
+    assert prompts == {"investigate_alarm", "explain_cost_spike", "debug_failed_deploy"}
+    async with Client(server(aws_mcp_toolsets="ec2")) as c:
+        assert not (await c.list_prompts()).prompts  # prompts need the insight tools
 
 
 async def test_toolsets_pick_groups():

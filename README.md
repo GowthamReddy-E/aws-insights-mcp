@@ -8,7 +8,7 @@ assistants (Claude Code, Claude Desktop, Cursor, ...) investigate and operate AW
 - **Region and account allow-lists** so the model can't wander into production by accident.
 - **Small outputs.** Results are compacted and capped.
 
-> Work in progress (milestone 2 of 5: read tools). See [PROJECT_PLAN.md](PROJECT_PLAN.md) for the roadmap.
+> Work in progress (milestone 3 of 5: insight tools and prompts). See [PROJECT_PLAN.md](PROJECT_PLAN.md) for the roadmap.
 
 ## Install
 
@@ -79,6 +79,29 @@ ISO dates.
 | `iam_simulate_policy` | iam | can this identity do these actions? (IAM policy simulator) |
 | `cost_get_spend` | cost | spend by service / account / region / usage type, per day or month |
 | `cost_get_forecast` | cost | forecast for the next N days with an 80% interval |
+
+### Insight tools (one call answers "why?")
+
+Each returns a short `verdict` plus the evidence; parts that fail (e.g. a missing permission)
+are listed in `errors` and the rest still comes back.
+
+| Tool | What it does |
+|------|--------------|
+| `cloudwatch_analyze_alarm` | state history, metric around the last breach (peak vs threshold), top log errors near it; composite alarms list their children |
+| `cloudformation_analyze_stack_failure` | first real failure of the latest operation (skips "cancelled" noise), follows failed nested stacks |
+| `ecs_analyze_deployment` | rollout state, stop reasons and exit codes, problem events, target health, last log lines of stopped containers |
+| `lambda_analyze_errors` | invocations, errors, error rate, throttles, max duration vs timeout, top error lines |
+| `cost_explain_spike` | one day vs the previous N days by service, then the top service by usage type (2-3 Cost Explorer requests) |
+
+### Prompts
+
+Shown as slash commands in clients (Claude Code: `/mcp__aws__investigate_alarm`). They only read.
+
+| Prompt | Arguments |
+|--------|-----------|
+| `investigate_alarm` | `alarm_name`, optional `log_group`, `region` |
+| `explain_cost_spike` | optional `day`, `baseline_days` |
+| `debug_failed_deploy` | `name`, `kind` (`ecs` or `cloudformation`), `cluster` for ECS, optional `region` |
 
 **IAM permissions:** [docs/iam-policy-readonly.json](docs/iam-policy-readonly.json) lists exactly
 what the read tools need. Note `s3:GetObject` and `lambda:GetFunction` can expose data: the server

@@ -2,26 +2,16 @@ import datetime as dt
 
 import boto3
 import pytest
-from botocore.stub import ANY, Stubber
+from botocore.stub import ANY
 
-from aws_insights_mcp.session import AwsSessions
 from tests.conftest import ACCOUNT
 from tests.helpers import call, call_error
 
 
 @pytest.fixture
-def stub(monkeypatch):
-    """Replace global_client(service) with a botocore-stubbed client (moto lacks IAM policy
-    simulation and Cost Explorer forecasts)."""
-
-    def make(service: str) -> Stubber:
-        client = boto3.client(service, region_name="us-east-1")
-        stubber = Stubber(client)
-        stubber.activate()
-        monkeypatch.setattr(AwsSessions, "global_client", lambda self, svc, region=None: client)
-        return stubber
-
-    return make
+def stub(stubs):
+    """moto lacks IAM policy simulation and Cost Explorer forecasts: stub those clients."""
+    return lambda service: stubs(service)[service]
 
 
 async def test_iam_get_role():
