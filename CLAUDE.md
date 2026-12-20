@@ -12,6 +12,8 @@ old trailing-dot name broke Windows checkouts).
 - Packaging check: `uv build && python scripts/smoke_test.py <venv>/bin/aws-insights-mcp` (CI job
   `package`); release = push tag `v<version>` (`.github/workflows/release.yml`, see CONTRIBUTING.md).
   Update `EXPECTED_TOOLS` in `scripts/smoke_test.py` when adding tools.
+- Setup videos: `python docs/demo/make_setup_demo.py` regenerates `docs/demo/*.svg` (commit both;
+  `tests/test_demo.py` fails when stale). Placeholders only: `my-readonly`, `123456789012`.
 
 ## Layout
 - `config.py`: settings (`AWS_MCP_*`); `server.py`: `create_server`

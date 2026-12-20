@@ -48,6 +48,11 @@ target-version = "py311"
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
 
+[tool.ruff.lint.per-file-ignores]
+# Demo scenes are terminal text and SVG templates; the engine is shared with the Jenkins repo.
+"docs/demo/*" = ["E501"]
+"tests/test_demo.py" = ["E501"]
+
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"

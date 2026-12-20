@@ -28,6 +28,9 @@
   clean venv and smoke-tests the real server (`scripts/smoke_test.py`); tag-driven release
   workflow publishing to PyPI via Trusted Publishing.
 - SECURITY.md, CONTRIBUTING.md (incl. release steps).
+- Animated setup walkthroughs in the README (generated SVGs in `docs/demo/`): macOS clone +
+  `claude mcp add`, JSON config with `uvx`, Linux, and Windows PowerShell; `tests/test_demo.py`
+  keeps them up to date and free of real account IDs or keys.
 
 ### Fixed
 - Lock file pins networkx per Python version, so installs work on Python 3.11.

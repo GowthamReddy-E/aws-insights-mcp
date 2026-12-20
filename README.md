@@ -12,41 +12,70 @@ assistants (Claude Code, Claude Desktop, Cursor, ...) investigate and operate AW
 
 ## Install
 
-From PyPI (after the first release) with [uv](https://docs.astral.sh/uv/), no clone needed:
+Two ways to set it up. Both use your normal AWS login (a read-only profile, SSO or an instance
+role); **no access keys go into the MCP config**.
 
-```bash
-uvx aws-insights-mcp            # or: pip install aws-insights-mcp
-```
+### Option A: clone + `claude mcp add` (macOS)
 
-From source:
+<p align="center"><img src="docs/demo/setup-clone-cli.svg" alt="Animated walkthrough on macOS: install, create a read-only AWS profile with SSO, claude mcp add, ask Claude which alarms are firing" width="900"></p>
 
 ```bash
 git clone https://github.com/GowthamReddy-E/aws-insights-mcp.git
 cd aws-insights-mcp
 python3.12 -m venv .venv && .venv/bin/pip install -e . -c requirements-lock.txt
-```
+aws sso login --profile my-readonly        # a profile with docs/iam-policy-readonly.json
 
-Requires Python 3.11+.
-
-## Add to Claude Code
-
-```bash
 claude mcp add aws --scope user \
-  -e AWS_PROFILE=my-profile -e AWS_MCP_REGION=us-east-1 \
+  -e AWS_PROFILE=my-readonly -e AWS_MCP_REGION=us-east-1 \
   -e AWS_MCP_ALLOWED_ACCOUNTS=123456789012 \
-  -- uvx aws-insights-mcp
+  -- "$(pwd)/.venv/bin/aws-insights-mcp"
+claude mcp list                            # aws: ... ✔ Connected
 ```
 
-(From source, use `-- /path/to/aws-insights-mcp/.venv/bin/aws-insights-mcp` instead of `uvx`.)
-For SSO profiles, run `aws sso login --profile my-profile` first. Use a role with only
-[docs/iam-policy-readonly.json](docs/iam-policy-readonly.json); see [SECURITY.md](SECURITY.md).
+### Option B: JSON config, no clone (`uvx`)
 
-Other clients (Claude Desktop, Cursor) take the same command in their JSON config:
+<p align="center"><img src="docs/demo/setup-json-config.svg" alt="Animated walkthrough: install uv and the AWS CLI, create a read-only profile, paste the JSON config, restart and check" width="900"></p>
+
+Works in Claude Desktop (`~/Library/Application Support/Claude/claude_desktop_config.json` on
+macOS, `%APPDATA%\Claude\claude_desktop_config.json` on Windows), Cursor (`~/.cursor/mcp.json`)
+and Claude Code (`.mcp.json` in a project):
 
 ```json
-{"mcpServers": {"aws": {"command": "uvx", "args": ["aws-insights-mcp"],
-  "env": {"AWS_PROFILE": "my-profile", "AWS_MCP_REGION": "us-east-1"}}}}
+{
+  "mcpServers": {
+    "aws": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/GowthamReddy-E/aws-insights-mcp.git",
+               "aws-insights-mcp"],
+      "env": {
+        "AWS_PROFILE": "my-readonly",
+        "AWS_MCP_REGION": "us-east-1",
+        "AWS_MCP_ALLOWED_ACCOUNTS": "123456789012"
+      }
+    }
+  }
+}
 ```
+
+After the first PyPI release, `"args": ["aws-insights-mcp"]` is enough (or `pip install
+aws-insights-mcp`). Fully quit and reopen the app after editing the file.
+
+### Linux and Windows
+
+<p align="center"><img src="docs/demo/setup-linux.svg" alt="Animated walkthrough on Linux: install Python, git, uv and AWS CLI v2; Option A with claude mcp add; Option B JSON config; check and ask who changed a security group" width="900"></p>
+<p align="center"><img src="docs/demo/setup-windows.svg" alt="Animated walkthrough on Windows PowerShell: winget installs Python, git, uv and AWS CLI; Option A with claude mcp add; Option B JSON config; restart, check and ask about database performance" width="900"></p>
+
+- **Linux:** `sudo apt install -y python3.12 python3.12-venv git unzip` (Fedora/RHEL: `dnf`), uv
+  via `curl -LsSf https://astral.sh/uv/install.sh | sh`, AWS CLI v2 from the official zip. On EC2
+  or ECS you can skip the profile: the instance / task role is used.
+- **Windows (PowerShell):** `winget install -e --id Python.Python.3.12`, `Git.Git`,
+  `astral-sh.uv`, `Amazon.AWSCLI`; use `py -3.12 -m venv .venv`, `.venv\Scripts\pip install -e .`,
+  backticks for line continuation, and `"$PWD\.venv\Scripts\aws-insights-mcp.exe"` as the
+  command. If an app can't find `uvx`, put the full path from `where.exe uvx` in `"command"`.
+
+Requires Python 3.11+. Use a role with only [docs/iam-policy-readonly.json](docs/iam-policy-readonly.json);
+see [SECURITY.md](SECURITY.md). The walkthroughs are generated from
+[docs/demo/make_setup_demo.py](docs/demo/README.md).
 
 ## Configuration
 
