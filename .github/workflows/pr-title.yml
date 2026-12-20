@@ -1,0 +1,66 @@
+name: PR title update
+
+# Sets the PR title to "<first line of PR description> --> <original title>" when that first line is
+# a filled-in "Fixes: ..." line from the PR template. Bot PRs are skipped.
+# Example: "Fixes: Gowtham --> feat: support public and internal Jenkins"
+#
+# Uses the `pull_request` trigger. GitHub blocks `pull_request_target` on public repos by default.
+# For PRs from forks, GitHub gives the workflow a read-only token, so the title is
+# left unchanged there and a warning is logged.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  update-title:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const SEP = " --> ";
+            const pr = context.payload.pull_request;
+
+            // Bots (Dependabot, ...) write their own titles and descriptions: leave them alone.
+            if (pr.user.type === "Bot") {
+              core.info(`PR by bot ${pr.user.login}; leaving title unchanged.`);
+              return;
+            }
+
+            // First non-empty line of the description, ignoring HTML comments.
+            const body = (pr.body || "").replace(/<!--[\s\S]*?-->/g, "");
+            const firstLine = body.split(/\r?\n/).map(l => l.trim()).find(l => l) || "";
+
+            // Only a filled-in "Fixes: ..." line (the PR template's first line) becomes the prefix.
+            if (!/^Fixes:\s*\S/i.test(firstLine) || /Username \/ Jira ticket/i.test(firstLine)) {
+              core.info(`No usable first line ("${firstLine}"); leaving title unchanged.`);
+              return;
+            }
+
+            // Strip any prefix added earlier so re-runs replace it instead of stacking.
+            const idx = pr.title.indexOf(SEP);
+            const original = (idx >= 0 ? pr.title.slice(idx + SEP.length) : pr.title).trim();
+            const newTitle = `${firstLine}${SEP}${original}`;
+
+            if (newTitle === pr.title) {
+              core.info("Title already up to date.");
+              return;
+            }
+            try {
+              await github.rest.pulls.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                pull_number: pr.number,
+                title: newTitle,
+              });
+              core.info(`Title updated: ${newTitle}`);
+            } catch (err) {
+              if (err.status === 403) {
+                core.warning(`No permission to edit the title (likely a fork PR). Suggested title: ${newTitle}`);
+              } else {
+                throw err;
+              }
+            }
