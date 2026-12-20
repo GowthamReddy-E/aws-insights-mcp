@@ -13,7 +13,7 @@ assistants (Claude Code, Claude Desktop, Cursor, ...) investigate and operate AW
 ## Install
 
 ```bash
-git clone https://github.com/GowthamReddy-E/aws-insights-mcp..git aws-insights-mcp
+git clone https://github.com/GowthamReddy-E/aws-insights-mcp.git
 cd aws-insights-mcp
 python3.12 -m venv .venv && .venv/bin/pip install -e . -c requirements-lock.txt
 ```

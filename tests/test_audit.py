@@ -18,7 +18,8 @@ def test_writes_private_json_lines(tmp_path):
     entry = json.loads(path.read_text())
     assert entry["tool"] == "ec2_stop_instance" and entry["profile"] == "dev"
     assert entry["identity"].endswith("/x/y") and entry["args"] == {"instance_id": "i-1"}
-    assert oct(os.stat(path).st_mode & 0o777) == "0o600"
+    if os.name != "nt":  # Windows has no POSIX permission bits
+        assert oct(os.stat(path).st_mode & 0o777) == "0o600"
 
 
 def test_off_disables_the_file():
