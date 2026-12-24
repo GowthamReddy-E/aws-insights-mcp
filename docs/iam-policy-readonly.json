@@ -49,7 +49,10 @@
         "iam:ListRolePolicies",
         "iam:SimulatePrincipalPolicy",
         "ce:GetCostAndUsage",
-        "ce:GetCostForecast"
+        "ce:GetCostForecast",
+        "ec2:DescribeRegions",
+        "ssm:GetParametersByPath",
+        "ssm:GetParameter"
       ],
       "Resource": "*"
     }

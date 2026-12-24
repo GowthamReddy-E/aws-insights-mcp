@@ -25,6 +25,9 @@ old trailing-dot name broke Windows checkouts).
   errors via `_Errors.guard`); `tools/insights_ops.py`: more of them (CloudTrail, waste, RDS, ELB),
   same `insights` group; `prompts.py`: prompts, registered only with the insights group.
   `tools/_common.py`: `run()` (boto3 in a thread + error mapping), `compact`, output budget.
+  `tools/api.py`: `aws_query_api` / `aws_invoke_api` (any service; secret ops refused, values
+  masked); `tools/regions.py`; `tools/docs.py` (docs.aws.amazon.com only, `_fetch` patched in tests).
+  Write tools live next to the read tools of their service (`ec2.py`, `s3.py`, `ecs.py`, `lambda_.py`).
 
 ## Rules
 - Tool names: `<service>_<verb>_<noun>` (`ec2_list_instances`, `logs_search_events`); verbs get /

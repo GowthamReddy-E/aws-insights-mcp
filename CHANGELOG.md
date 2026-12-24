@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+## 0.2.0
+
+### Added
+- Coverage of the official AWS MCP server's features (KAN-18):
+  - Write tools, registered only with `AWS_MCP_READ_ONLY=false` and audited:
+    `ec2_run_instance` (Amazon Linux 2023 default, IMDSv2 required, tags, `dry_run`),
+    `ec2_start_instance`, `ec2_stop_instance`, `ec2_reboot_instance`, `ec2_terminate_instance`,
+    `s3_put_object`, `s3_get_upload_url`, `s3_delete_object`, `ecs_update_service_count`,
+    `lambda_invoke`.
+  - Any-service API calls: `aws_query_api` (read operations; group `api`) and `aws_invoke_api`
+    (any operation, write mode). Secret-returning operations are refused, secret-looking values
+    and Lambda env values masked, streaming bodies dropped.
+  - `aws_list_regions`, `aws_get_regional_availability` (group `regions`),
+    `aws_read_documentation` (docs.aws.amazon.com only; group `docs`), `s3_get_presigned_url`.
+  - `docs/iam-policy-write.json`; the read-only policy gains `ec2:DescribeRegions` and
+    `ssm:GetParameter(s)ByPath` for the region tools.
+
+## 0.1.0
+
 ### Added
 - Settings (`AWS_MCP_*`): read-only by default, toolset selection, region and account
   allow-lists, assume-role, output budget, retries/timeout, audit log path.
