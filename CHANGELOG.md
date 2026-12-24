@@ -4,6 +4,12 @@
 
 ## 0.2.0
 
+### Fixed
+- `aws login` profiles work out of the box: `botocore[crt]` is now a dependency (it failed with
+  "Missing Dependency: ... requires an additional dependency").
+- The audit log records the profile from `AWS_PROFILE` (it said `default` unless
+  `AWS_MCP_PROFILE` was set).
+
 ### Added
 - Coverage of the official AWS MCP server's features (KAN-18):
   - Write tools, registered only with `AWS_MCP_READ_ONLY=false` and audited:

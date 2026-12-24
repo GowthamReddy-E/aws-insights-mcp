@@ -21,6 +21,8 @@ classifiers = [
 dependencies = [
     "mcp>=2.4,<3",
     "boto3>=1.35,<2",
+    # CRT: needed by `aws login` profiles (botocore's login credential provider).
+    "botocore[crt]>=1.35,<2",
     "pydantic>=2.0,<3",
     "pydantic-settings>=2.0,<3",
 ]

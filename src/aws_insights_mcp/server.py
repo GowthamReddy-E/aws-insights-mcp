@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -40,7 +41,9 @@ def create_server(settings: Settings | None = None) -> MCPServer:
         yield AppContext(settings=settings, aws=sessions)
 
     mcp = MCPServer("aws", version=__version__, instructions=INSTRUCTIONS, lifespan=lifespan)
-    audit = AuditLog(settings.aws_mcp_audit_log, settings.aws_mcp_profile)
+    # The profile boto3 really uses: AWS_MCP_PROFILE overrides AWS_PROFILE.
+    profile = settings.aws_mcp_profile or os.environ.get("AWS_PROFILE")
+    audit = AuditLog(settings.aws_mcp_audit_log, profile)
     register_all(mcp, settings, audit)
     if not settings.toolset_list or "insights" in settings.toolset_list:
         register_prompts(mcp)  # the prompts are built on the insight tools

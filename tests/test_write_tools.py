@@ -170,3 +170,17 @@ async def test_lambda_invoke(stubs):
 async def test_lambda_invoke_payload_cap():
     err = await call_error("lambda_invoke", {"name": "w", "payload": {"x": "y" * 300_000}}, **W)
     assert "limit is 256000" in err
+
+
+async def test_audit_log_records_aws_profile(_isolated_env, monkeypatch):
+    monkeypatch.setenv("AWS_PROFILE", "ops")
+    monkeypatch.setenv("AWS_CONFIG_FILE", str(_isolated_env.parent / "cfg"))
+    (_isolated_env.parent / "cfg").write_text("[profile ops]\nregion = us-east-1\n")
+    monkeypatch.setenv("AWS_SHARED_CREDENTIALS_FILE", str(_isolated_env.parent / "creds"))
+    (_isolated_env.parent / "creds").write_text(
+        "[ops]\naws_access_key_id = testing\naws_secret_access_key = testing\n")
+    await call("ec2_run_instance", {"name": "p", "dry_run": True}, **W)
+    assert json.loads(_isolated_env.read_text())["profile"] == "ops"
+    _isolated_env.unlink()
+    await call("ec2_run_instance", {"name": "p", "dry_run": True}, aws_mcp_profile="ops", **W)
+    assert json.loads(_isolated_env.read_text())["profile"] == "ops"
