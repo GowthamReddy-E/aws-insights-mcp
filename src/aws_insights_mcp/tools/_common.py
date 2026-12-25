@@ -179,6 +179,7 @@ class Registrar:
 
     def __init__(self, mcp: MCPServer, settings: Settings, audit: AuditLog | None = None) -> None:
         self._mcp = mcp
+        self.settings = settings
         self._read_only = settings.aws_mcp_read_only
         self._max_chars = settings.aws_mcp_max_output_chars
         self._audit = audit

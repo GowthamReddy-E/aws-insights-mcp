@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.3.0
+
+### Added
+- `aws_search_documentation` (group `docs`, KAN-98): searches AWS documentation, API references,
+  What's New posts and troubleshooting guides through AWS's hosted MCP service, SigV4-signed
+  with the server's credentials when available (works without them). Results capped (10, excerpts
+  2500 chars); up to 3 topics. `AWS_MCP_DOCS_SEARCH_URL` picks the endpoint
+  (`https://<service>.<region>.api.aws` only) or `off` hides the tool. `httpx2` is now a direct
+  dependency.
+
 ## 0.2.0
 
 ### Fixed

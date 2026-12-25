@@ -15,6 +15,7 @@ from aws_insights_mcp.tools import (
     cloudwatch,
     cost,
     docs,
+    docs_search,
     ec2,
     ecs,
     elb,
@@ -49,7 +50,7 @@ TOOLSETS: dict[str, tuple[ModuleType, ...]] = {
     # Any service / any operation (aws_query_api; aws_invoke_api in write mode).
     "api": (api,),
     "regions": (regions,),
-    "docs": (docs,),
+    "docs": (docs, docs_search),
 }
 
 # Always registered, even when AWS_MCP_TOOLSETS picks other groups: the model needs to know
