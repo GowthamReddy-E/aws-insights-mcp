@@ -46,5 +46,5 @@ old trailing-dot name broke Windows checkouts).
   Tests must not read real `~/.aws` or write the real audit log (`tests/conftest.py`).
 - CI job `test` is bound to required checks `test (3.11|3.12|3.13)`: never rename it or add
   matrix keys. Bump the version in `pyproject.toml` and `__init__.py`, add a CHANGELOG entry.
-- Commits/PRs: first line `Fixes: Gowtham --> <type>: <summary>`, then sections Fixes /
+- Commits/PRs: first line `Fixes: Gowtham KAN-<n> --> <type>: <summary>` (no `/`; `KAN-<n>` autolinks to Jira), then sections Fixes /
   Description / Root Cause / Test Case / Reviewers. PRs into `aws-mcp-main` use the PR template.

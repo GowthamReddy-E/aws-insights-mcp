@@ -1,4 +1,4 @@
-Fixes: Username / Jira ticket (e.g. Gowtham / JIRA-123)
+Fixes: Username Jira-ticket (e.g. Gowtham KAN-123)
 
 Description:
 What changes are you making, and why?
