@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 0.4.0
+
+### Added
+- `aws_retrieve_skill` (group `docs`, KAN-99): an AWS skill's `SKILL.md` or one reference file
+  from AWS's hosted skills registry (the official AWS MCP server's `retrieve_skill`), chunked;
+  skill names and file paths validated; "not found" points to skill search. Works on any machine
+  without locally installed skills.
+
+### Fixed
+- `aws_search_documentation` with topic `agent_skills` kept only rank and title: results now
+  include `skill_name` and `skill_description`.
+- `aws_read_documentation` and `aws_retrieve_skill` size chunks by their JSON-encoded length, so
+  large chunks (many newlines or quotes) no longer overflow the output budget and come back
+  truncated.
+
 ## 0.3.0
 
 ### Added

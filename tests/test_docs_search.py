@@ -1,5 +1,5 @@
-"""aws_search_documentation: the hosted MCP call is replaced (no network); signing, parsing,
-caps, validation, error mapping and settings are tested here."""
+"""aws_search_documentation and aws_retrieve_skill: the hosted MCP call is replaced (no
+network); signing, parsing, caps, validation, error mapping and settings are tested here."""
 
 import json
 
@@ -21,14 +21,18 @@ def _results(n=3, context="text"):
 
 @pytest.fixture
 def hosted(monkeypatch):
-    """Replace the hosted call; record (url, auth, args); answer with `hosted.reply`."""
+    """Replace the hosted call; record (url, auth, tool, args); answer with `hosted.reply`
+    (or `hosted.replies[tool]`)."""
     calls = []
 
-    async def fake(url, auth, args):
-        calls.append((url, auth, args))
-        if isinstance(fake.reply, BaseException):
-            raise fake.reply
-        return fake.reply
+    async def fake(url, auth, tool, args):
+        calls.append((url, auth, tool, args))
+        reply = fake.replies.get(tool, fake.reply)
+        if isinstance(reply, BaseException):
+            raise reply
+        return reply
+
+    fake.replies = {}
 
     fake.reply = _results()
     fake.calls = calls
@@ -40,8 +44,8 @@ async def test_search_returns_capped_ranked_results(hosted):
     hosted.reply = _results(12, context="x" * 5000)
     r = await call("aws_search_documentation", {"search_phrase": "  s3   bucket\npolicy ",
                                                 "topics": ["Troubleshooting"], "limit": 50})
-    [(url, auth, args)] = hosted.calls
-    assert url == "https://aws-mcp.us-east-1.api.aws/mcp"
+    [(url, auth, tool, args)] = hosted.calls
+    assert url == "https://aws-mcp.us-east-1.api.aws/mcp" and tool == "aws___search_documentation"
     assert args == {"search_phrase": "s3 bucket policy", "limit": 10,
                     "topics": ["troubleshooting"]}
     assert r["count"] == 10 and r["results"][0] == {
@@ -117,3 +121,69 @@ async def test_search_url_setting():
                 "https://aws-mcp.us-east-1.api.aws.evil.com/mcp"]:
         with pytest.raises(ValidationError, match="AWS_MCP_DOCS_SEARCH_URL"):
             make_settings(aws_mcp_docs_search_url=bad)
+
+
+
+# ---- skills ------------------------------------------------------------------------------
+
+SKILL_MD = "# Amazon EC2 Compute\n\nUse launch templates.\n" + "detail line\n" * 3000
+
+
+async def test_search_keeps_skill_fields(hosted):
+    hosted.reply = json.dumps({"content": {"result": [
+        {"rank_order": 1, "title": "aws-compute", "skill_name": "aws-compute",
+         "skill_description": "Provisions, scales, and operates EC2 workloads."}]}})
+    r = await call("aws_search_documentation", {"search_phrase": "ec2",
+                                                "topics": ["agent_skills"]})
+    assert r["results"] == [{"rank": 1, "title": "aws-compute", "skill_name": "aws-compute",
+                             "skill_description": "Provisions, scales, and operates EC2 "
+                                                  "workloads."}]
+
+
+async def test_retrieve_skill_md_in_chunks(hosted):
+    hosted.reply = json.dumps({"content": {"skill_content": SKILL_MD}})
+    r = await call("aws_retrieve_skill", {"skill_name": " aws-compute "})
+    [(_, auth, tool, args)] = hosted.calls
+    assert tool == "aws___retrieve_skill" and args == {"skill_name": "aws-compute"}
+    assert isinstance(auth, docs_search.SigV4)
+    assert r["file"] == "SKILL.md" and r["content"].startswith("# Amazon EC2 Compute")
+    assert len(r["content"]) == 15_000 and r["total_chars"] == len(SKILL_MD)
+    parts = [r["content"]]
+    while r.get("next_start_index"):
+        r = await call("aws_retrieve_skill", {"skill_name": "aws-compute", "max_chars": 99_999,
+                                              "start_index": r["next_start_index"]})
+        assert len(json.dumps(r)) < 20_000  # whole result fits the output budget, escaped
+        parts.append(r["content"])
+    assert "".join(parts) == SKILL_MD
+
+
+async def test_retrieve_skill_reference_file(hosted):
+    hosted.reply = json.dumps({"content": {"file_content": "# Auto Scaling\nwarm pools"}})
+    r = await call("aws_retrieve_skill", {"skill_name": "aws-compute",
+                                          "file": "references/auto-scaling.md"})
+    assert hosted.calls[0][3] == {"skill_name": "aws-compute",
+                                  "file": "references/auto-scaling.md"}
+    assert r["file"] == "references/auto-scaling.md" and "warm pools" in r["content"]
+    assert "next_start_index" not in r
+
+
+async def test_retrieve_skill_not_found_and_validation(hosted):
+    hosted.reply = json.dumps({"errorMessage": "Error executing tool retrieve_skill: "
+                                               "{'error': 'Skill nope not found'}"})
+    err = await call_error("aws_retrieve_skill", {"skill_name": "nope"})
+    assert "not found" in err and "agent_skills" in err
+    calls = len(hosted.calls)
+    for bad in ["", "../etc", "a b", "x" * 200]:
+        assert "Not a skill name" in await call_error("aws_retrieve_skill", {"skill_name": bad})
+    for bad in ["../secret.md", "/etc/passwd", "references/../../x", "a//b", "refs/a b.md"]:
+        assert "Not a file path" in await call_error(
+            "aws_retrieve_skill", {"skill_name": "aws-compute", "file": bad})
+    assert len(hosted.calls) == calls  # nothing sent for invalid input
+    hosted.reply = json.dumps({"content": {"numbers": [1, 2]}})
+    assert "unexpected response shape" in await call_error("aws_retrieve_skill",
+                                                           {"skill_name": "aws-compute"})
+
+
+async def test_hosted_tools_off_together():
+    names = await tool_names(aws_mcp_docs_search_url="off")
+    assert not {"aws_search_documentation", "aws_retrieve_skill"} & names

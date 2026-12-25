@@ -27,8 +27,9 @@ old trailing-dot name broke Windows checkouts).
   `tools/_common.py`: `run()` (boto3 in a thread + error mapping), `compact`, output budget.
   `tools/api.py`: `aws_query_api` / `aws_invoke_api` (any service; secret ops refused, values
   masked); `tools/regions.py`; `tools/docs.py` (docs.aws.amazon.com only, `_fetch` patched in tests).
-  `tools/docs_search.py`: docs search via AWS's hosted MCP service (SigV4 when credentials
-  exist; `hosted_call` patched in tests, never hit the network).
+  `tools/docs_search.py`: docs search and AWS skills via AWS's hosted MCP service (SigV4 when
+  credentials exist; `hosted_call` patched in tests, never hit the network). Chunked text tools
+  size chunks with `chunk_end()` (JSON-encoded length vs output budget).
   Write tools live next to the read tools of their service (`ec2.py`, `s3.py`, `ecs.py`, `lambda_.py`).
 
 ## Rules

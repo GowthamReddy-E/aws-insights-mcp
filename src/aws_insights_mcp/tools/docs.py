@@ -17,7 +17,7 @@ from urllib.parse import urljoin, urlsplit
 
 from aws_insights_mcp import __version__
 from aws_insights_mcp.session import AwsError
-from aws_insights_mcp.tools._common import Registrar, clamp
+from aws_insights_mcp.tools._common import Registrar, chunk_end, clamp
 
 DOCS_HOST = "docs.aws.amazon.com"
 MAX_DOWNLOAD_BYTES = 3_000_000
@@ -127,6 +127,8 @@ def _fetch(url: str) -> tuple[str, str]:
 
 
 def register(t: Registrar) -> None:
+    budget = t.settings.aws_mcp_max_output_chars
+
     @t.read
     async def aws_read_documentation(url: str, start_index: int = 0,
                                      max_chars: int = 15_000) -> dict:
@@ -140,7 +142,7 @@ def register(t: Registrar) -> None:
         p.feed(html)
         text = p.text()
         start = clamp(start_index, max(len(text), 0), 0)
-        end = start + clamp(max_chars, MAX_CHUNK_CHARS, 1000)
+        end = chunk_end(text, start, clamp(max_chars, MAX_CHUNK_CHARS, 1000), budget)
         return {"url": final, "title": p.title.strip() or None, "total_chars": len(text),
                 "start_index": start, "content": text[start:end],
                 "next_start_index": end if end < len(text) else None}
