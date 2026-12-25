@@ -1,4 +1,4 @@
-"""ECS: clusters, services, deployments and tasks."""
+"""ECS: clusters, services, deployments and tasks; scaling a service in write mode."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from aws_insights_mcp.tools._common import Registrar, aws, clamp, page, run
 
 MAX_EVENTS = 15
 MAX_CLUSTERS = 500
+MAX_DESIRED_COUNT = 1000
 
 
 def _short(arn: str | None) -> str | None:
@@ -143,5 +144,27 @@ def register(t: Registrar) -> None:
             tasks.sort(key=lambda x: str(x.get("stoppedAt") or x.get("startedAt") or ""),
                        reverse=True)
             return page([_task(x) for x in tasks], None, cluster=cluster)
+
+        return await run(work)
+
+    @t.write
+    async def ecs_update_service_count(ctx: Context, cluster: str, service: str,
+                                       desired_count: int, region: str = "") -> dict:
+        """Scale an ECS service to `desired_count` tasks (0 stops all tasks; max 1000). Only the
+        count changes, not the task definition. Follow the rollout with ecs_get_service."""
+        if not 0 <= desired_count <= MAX_DESIRED_COUNT:
+            raise AwsError(f"`desired_count` must be between 0 and {MAX_DESIRED_COUNT}.")
+
+        def work() -> dict:
+            ecs = aws(ctx).client("ecs", region)
+            before = ecs.describe_services(cluster=cluster, services=[service]).get("services")
+            if not before:
+                raise AwsError(f"Service '{service}' not found in cluster '{cluster}'.")
+            s = ecs.update_service(cluster=cluster, service=service,
+                                   desiredCount=desired_count)["service"]
+            return {"cluster": cluster, "service": s["serviceName"],
+                    "previous_desired_count": before[0].get("desiredCount"),
+                    "desired_count": s.get("desiredCount"), "running_count": s.get("runningCount"),
+                    "status": s.get("status")}
 
         return await run(work)

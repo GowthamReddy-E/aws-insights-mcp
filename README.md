@@ -8,7 +8,7 @@ assistants (Claude Code, Claude Desktop, Cursor, ...) investigate and operate AW
 - **Region and account allow-lists** so the model can't wander into production by accident.
 - **Small outputs.** Results are compacted and capped.
 
-> Work in progress: 41 read-only tools (milestones 1-3 plus CloudTrail, cost waste, RDS and load balancers). See [PROJECT_PLAN.md](PROJECT_PLAN.md) for the roadmap.
+> Work in progress: 46 read-only tools, plus 11 write tools in write mode (milestones 1-3, CloudTrail, cost waste, RDS, load balancers, any-service API calls, regions and docs). See [PROJECT_PLAN.md](PROJECT_PLAN.md) for the roadmap.
 
 ## Install
 
@@ -95,7 +95,7 @@ see [SECURITY.md](SECURITY.md). The walkthroughs are generated from
 
 ## Tools
 
-All tools below are read-only. Most take an optional `region`; list tools take `limit` and
+All tools in this table are read-only (write tools are [below](#write-tools-write-mode-only)). Most take an optional `region`; list tools take `limit` and
 return `next_token` when there are more results. Times accept `30m`, `6h`, `2d`, `1w` (ago) or
 ISO dates.
 
@@ -133,6 +133,11 @@ ISO dates.
 | `elb_list_load_balancers` | elb | ALBs / NLBs with type, scheme, state, DNS |
 | `elb_get_load_balancer` | elb | listeners, target groups, health checks, target health counts |
 | `elb_get_target_health` | elb | every target's state with AWS's reason |
+| `s3_get_presigned_url` | s3 | a download link for one object that works without AWS credentials (max 12 h) |
+| `aws_query_api` | api | any **read** operation on any AWS service (DynamoDB, SQS, Route 53, EKS, ...); secret-returning operations refused, secret values masked |
+| `aws_list_regions` | regions | regions with their opt-in status and whether the allow-list permits them |
+| `aws_get_regional_availability` | regions | which regions offer a service (AWS's public infrastructure data) |
+| `aws_read_documentation` | docs | an AWS documentation page (docs.aws.amazon.com only) as text, in chunks |
 
 ### Insight tools (one call answers "why?")
 
@@ -150,6 +155,29 @@ are listed in `errors` and the rest still comes back.
 | `cost_find_waste` | unattached volumes, unused Elastic IPs, long-stopped instances, old snapshots, idle instances, load balancers without targets, with estimated monthly savings |
 | `rds_analyze_performance` | CPU, memory, storage, latency, I/O queue, credits, replica lag, flags and recent events |
 | `elb_analyze_health` | unhealthy targets with reasons; 5xx split between load balancer and app; p99 latency |
+
+### Write tools (write mode only)
+
+Registered only with `AWS_MCP_READ_ONLY=false`; every call is written to the audit log. 🛑 marks
+destructive tools: clients ask for confirmation, and the model is told to confirm with you first.
+[docs/iam-policy-write.json](docs/iam-policy-write.json) lists what the dedicated write tools need.
+
+| Tool | What it does |
+|------|--------------|
+| `ec2_run_instance` | launch instance(s): latest Amazon Linux 2023 for the type's architecture, default VPC, IMDSv2 required, Name + `created-by` tags, `dry_run` |
+| `ec2_start_instance` / `ec2_stop_instance` / `ec2_reboot_instance` | change the state of up to 20 instances |
+| `ec2_terminate_instance` 🛑 | terminate up to 20 instances |
+| `s3_put_object` | write a text object (max 1 MB) |
+| `s3_get_upload_url` | a presigned PUT link to upload a file of any size (max 12 h) |
+| `s3_delete_object` 🛑 | delete one object (or one version) |
+| `ecs_update_service_count` | scale a service's desired task count (0-1000) |
+| `lambda_invoke` 🛑 | run a function synchronously; capped response plus the last 4 KB of its log |
+| `aws_invoke_api` 🛑 | **any** operation on any service, including create / change / delete; same safeguards as `aws_query_api` |
+
+`aws_query_api` / `aws_invoke_api` cover what the official AWS MCP server's `run_script` does,
+without running code: one API operation per call, through the same allow-lists, output budget and
+audit log. They are limited by your IAM permissions, so use a profile that only allows what you
+want the model to do.
 
 ### Prompts
 

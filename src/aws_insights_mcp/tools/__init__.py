@@ -9,10 +9,12 @@ from mcp.server.mcpserver import MCPServer
 from aws_insights_mcp.audit import AuditLog
 from aws_insights_mcp.config import Settings
 from aws_insights_mcp.tools import (
+    api,
     cloudformation,
     cloudtrail,
     cloudwatch,
     cost,
+    docs,
     ec2,
     ecs,
     elb,
@@ -22,6 +24,7 @@ from aws_insights_mcp.tools import (
     lambda_,
     logs,
     rds,
+    regions,
     s3,
     sts,
 )
@@ -43,6 +46,10 @@ TOOLSETS: dict[str, tuple[ModuleType, ...]] = {
     "iam": (iam,),
     "cost": (cost,),
     "insights": (insights, insights_ops),
+    # Any service / any operation (aws_query_api; aws_invoke_api in write mode).
+    "api": (api,),
+    "regions": (regions,),
+    "docs": (docs,),
 }
 
 # Always registered, even when AWS_MCP_TOOLSETS picks other groups: the model needs to know

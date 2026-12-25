@@ -5,6 +5,13 @@ from mcp import Client
 from tests.conftest import ACCOUNT, REGION, server
 from tests.helpers import call, call_error, tool_names
 
+READ_TOOLS = 46
+WRITE_TOOLS = {"ec2_run_instance", "ec2_start_instance", "ec2_stop_instance",
+               "ec2_reboot_instance", "s3_put_object", "s3_get_upload_url",
+               "ecs_update_service_count"}
+DESTRUCTIVE_TOOLS = {"ec2_terminate_instance", "s3_delete_object", "lambda_invoke",
+                     "aws_invoke_api"}
+
 
 async def test_whoami():
     r = await call("sts_whoami")
@@ -58,8 +65,9 @@ async def test_all_tools_and_prompts_are_registered_and_read_only():
             "cloudtrail_who_changed", "cost_find_waste", "rds_list_instances",
             "rds_get_instance", "rds_list_clusters", "rds_analyze_performance",
             "elb_list_load_balancers", "elb_get_load_balancer", "elb_get_target_health",
-            "elb_analyze_health"} == names
-    assert len(names) == 41
+            "elb_analyze_health", "s3_get_presigned_url", "aws_query_api", "aws_list_regions",
+            "aws_get_regional_availability", "aws_read_documentation"} == names
+    assert len(names) == READ_TOOLS
     assert all(t.annotations.read_only_hint for t in tools)
     async with Client(server()) as c:
         prompts = {p.name for p in (await c.list_prompts()).prompts}
@@ -71,3 +79,21 @@ async def test_all_tools_and_prompts_are_registered_and_read_only():
 async def test_toolsets_pick_groups():
     assert await tool_names(aws_mcp_toolsets="lambda") == {
         "sts_whoami", "lambda_list_functions", "lambda_get_function"}
+
+
+async def test_write_mode_adds_write_and_destructive_tools():
+    async with Client(server(aws_mcp_read_only=False)) as c:
+        tools = {t.name: t.annotations for t in (await c.list_tools()).tools}
+    assert len(tools) == READ_TOOLS + len(WRITE_TOOLS) + len(DESTRUCTIVE_TOOLS)
+    for name in WRITE_TOOLS:
+        assert not tools[name].read_only_hint and not tools[name].destructive_hint, name
+    for name in DESTRUCTIVE_TOOLS:
+        assert tools[name].destructive_hint, name
+    assert not (WRITE_TOOLS | DESTRUCTIVE_TOOLS) & await tool_names()  # hidden by default
+
+
+async def test_new_toolsets_pick_groups():
+    assert await tool_names(aws_mcp_toolsets="regions") == {
+        "sts_whoami", "aws_list_regions", "aws_get_regional_availability"}
+    assert await tool_names(aws_mcp_toolsets="api", aws_mcp_read_only=False) == {
+        "sts_whoami", "aws_query_api", "aws_invoke_api"}
