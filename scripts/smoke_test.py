@@ -18,7 +18,7 @@ import anyio
 from mcp import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 
-EXPECTED_TOOLS = 46
+EXPECTED_TOOLS = 47
 EXPECTED_PROMPTS = 3
 
 

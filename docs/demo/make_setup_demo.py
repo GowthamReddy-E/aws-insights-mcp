@@ -54,7 +54,7 @@ def ask_scene(title: str, first: tuple[str, str]) -> tuple[str, list]:
         ("cmd2", "Duration hit the 3 s timeout right after the 10:05 deploy. Raise the timeout or"),
         ("cmd2", "roll back; I changed nothing (the server is read-only)."),
         ("dim", ""),
-        ("dim", "Tip: /mcp lists the 46 tools; /mcp__aws__investigate_alarm is a ready-made prompt."),
+        ("dim", "Tip: /mcp lists the 47 tools; /mcp__aws__investigate_alarm is a ready-made prompt."),
     ])
 
 
@@ -64,7 +64,7 @@ CLONE_SCENES = [
         ("cmd", f"git clone {REPO}"),
         ("cmd", "cd aws-insights-mcp"),
         ("cmd", "python3.12 -m venv .venv && .venv/bin/pip install -e ."),
-        ("ok", "Successfully installed aws-insights-mcp-0.2.0"),
+        ("ok", "Successfully installed aws-insights-mcp-0.3.0"),
     ]),
     CREDENTIALS_SCENE,
     ("3/4  Register with Claude Code (read-only is the default)", [

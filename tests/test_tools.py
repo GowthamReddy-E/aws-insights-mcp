@@ -5,7 +5,7 @@ from mcp import Client
 from tests.conftest import ACCOUNT, REGION, server
 from tests.helpers import call, call_error, tool_names
 
-READ_TOOLS = 46
+READ_TOOLS = 47
 WRITE_TOOLS = {"ec2_run_instance", "ec2_start_instance", "ec2_stop_instance",
                "ec2_reboot_instance", "s3_put_object", "s3_get_upload_url",
                "ecs_update_service_count"}
@@ -66,7 +66,8 @@ async def test_all_tools_and_prompts_are_registered_and_read_only():
             "rds_get_instance", "rds_list_clusters", "rds_analyze_performance",
             "elb_list_load_balancers", "elb_get_load_balancer", "elb_get_target_health",
             "elb_analyze_health", "s3_get_presigned_url", "aws_query_api", "aws_list_regions",
-            "aws_get_regional_availability", "aws_read_documentation"} == names
+            "aws_get_regional_availability", "aws_read_documentation",
+            "aws_search_documentation"} == names
     assert len(names) == READ_TOOLS
     assert all(t.annotations.read_only_hint for t in tools)
     async with Client(server()) as c:

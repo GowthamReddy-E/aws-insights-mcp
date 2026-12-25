@@ -8,7 +8,7 @@ assistants (Claude Code, Claude Desktop, Cursor, ...) investigate and operate AW
 - **Region and account allow-lists** so the model can't wander into production by accident.
 - **Small outputs.** Results are compacted and capped.
 
-> Work in progress: 46 read-only tools, plus 11 write tools in write mode (milestones 1-3, CloudTrail, cost waste, RDS, load balancers, any-service API calls, regions and docs). See [PROJECT_PLAN.md](PROJECT_PLAN.md) for the roadmap.
+> Work in progress: 47 read-only tools, plus 11 write tools in write mode (milestones 1-3, CloudTrail, cost waste, RDS, load balancers, any-service API calls, regions, docs read and search). See [PROJECT_PLAN.md](PROJECT_PLAN.md) for the roadmap.
 
 ## Install
 
@@ -92,6 +92,7 @@ see [SECURITY.md](SECURITY.md). The walkthroughs are generated from
 | `AWS_MCP_MAX_OUTPUT_CHARS` | `20000` | output budget per tool result |
 | `AWS_MCP_MAX_ATTEMPTS` / `AWS_MCP_TIMEOUT` | `3` / `30` | botocore retries / timeout (seconds) |
 | `AWS_MCP_AUDIT_LOG` | `~/.aws-insights-mcp/audit.jsonl` | JSON-lines log of write calls; `off` disables it |
+| `AWS_MCP_DOCS_SEARCH_URL` | `https://aws-mcp.us-east-1.api.aws/mcp` | AWS's hosted MCP service used by `aws_search_documentation`; `off` hides the tool |
 
 ## Tools
 
@@ -138,6 +139,7 @@ ISO dates.
 | `aws_list_regions` | regions | regions with their opt-in status and whether the allow-list permits them |
 | `aws_get_regional_availability` | regions | which regions offer a service (AWS's public infrastructure data) |
 | `aws_read_documentation` | docs | an AWS documentation page (docs.aws.amazon.com only) as text, in chunks |
+| `aws_search_documentation` | docs | search AWS docs, API references, What's New and troubleshooting guides (via AWS's hosted MCP service) |
 
 ### Insight tools (one call answers "why?")
 
@@ -155,6 +157,12 @@ are listed in `errors` and the rest still comes back.
 | `cost_find_waste` | unattached volumes, unused Elastic IPs, long-stopped instances, old snapshots, idle instances, load balancers without targets, with estimated monthly savings |
 | `rds_analyze_performance` | CPU, memory, storage, latency, I/O queue, credits, replica lag, flags and recent events |
 | `elb_analyze_health` | unhealthy targets with reasons; 5xx split between load balancer and app; p99 latency |
+
+**Docs search** goes through AWS's hosted MCP service (the backend of the official AWS MCP
+server), since AWS has no separate public search API. Requests are SigV4-signed with your
+credentials when available; no IAM permission is needed, but an SCP denying
+`aws:ViaAWSMCPService` blocks it. Set `AWS_MCP_DOCS_SEARCH_URL=off` to keep all traffic to
+your own account's APIs.
 
 ### Write tools (write mode only)
 
