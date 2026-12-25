@@ -12,7 +12,7 @@
 <text x="24" y="92" class="t l2" clip-path="url(#c2)"><tspan fill="#3fb950">$ </tspan><tspan fill="#e6edf3">git clone https://github.com/GowthamReddy-E/aws-insights-mcp.git</tspan></text>
 <text x="24" y="114" class="t l3" clip-path="url(#c3)"><tspan fill="#3fb950">$ </tspan><tspan fill="#e6edf3">cd aws-insights-mcp</tspan></text>
 <text x="24" y="136" class="t l4" clip-path="url(#c4)"><tspan fill="#3fb950">$ </tspan><tspan fill="#e6edf3">python3.12 -m venv .venv &amp;&amp; .venv/bin/pip install -e .</tspan></text>
-<text x="24" y="158" class="t l5"><tspan fill="#3fb950">Successfully installed aws-insights-mcp-0.3.0</tspan></text>
+<text x="24" y="158" class="t l5"><tspan fill="#3fb950">Successfully installed aws-insights-mcp-0.4.0</tspan></text>
 <text x="450.0" y="498" text-anchor="middle" class="t title">2/4  AWS credentials: a read-only profile (no access keys in config)</text>
 <text x="24" y="70" class="t l7"><tspan fill="#d2a8ff"># Create an IAM role (or SSO permission set) with docs/iam-policy-readonly.json,</tspan></text>
 <text x="24" y="92" class="t l8"><tspan fill="#d2a8ff"># then a CLI profile for it:</tspan></text>
@@ -40,5 +40,5 @@
 <text x="24" y="202" class="t l30"><tspan fill="#e6edf3">Duration hit the 3 s timeout right after the 10:05 deploy. Raise the timeout or</tspan></text>
 <text x="24" y="224" class="t l31"><tspan fill="#e6edf3">roll back; I changed nothing (the server is read-only).</tspan></text>
 <text x="24" y="246" class="t l32"><tspan fill="#6e7681"></tspan></text>
-<text x="24" y="268" class="t l33"><tspan fill="#6e7681">Tip: /mcp lists the 47 tools; /mcp__aws__investigate_alarm is a ready-made prompt.</tspan></text>
+<text x="24" y="268" class="t l33"><tspan fill="#6e7681">Tip: /mcp lists the 48 tools; /mcp__aws__investigate_alarm is a ready-made prompt.</tspan></text>
 </svg>

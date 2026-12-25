@@ -165,6 +165,15 @@ async def test_read_documentation_chunks(monkeypatch):
     assert "".join(parts).count("Paragraph") == 100
 
 
+
+async def test_read_documentation_large_chunks_fit_output_budget(monkeypatch):
+    page = "<div id='main-col-body'>" + "<p>line</p>" * 20_000 + "</div>"  # many newlines
+    monkeypatch.setattr(docs, "_fetch", lambda url: (url, page))
+    r = await call("aws_read_documentation", {"url": "https://docs.aws.amazon.com/x.html",
+                                              "max_chars": 30_000})
+    assert isinstance(r, dict) and r["next_start_index"] == len(r["content"])  # valid JSON
+
+
 @pytest.mark.parametrize("url", [
     "http://docs.aws.amazon.com/x.html", "https://evil.example.com/x",
     "https://docs.aws.amazon.com.evil.com/x", "file:///etc/passwd",

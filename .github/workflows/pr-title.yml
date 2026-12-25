@@ -2,7 +2,8 @@ name: PR title update
 
 # Sets the PR title to "<first line of PR description> --> <original title>" when that first line is
 # a filled-in "Fixes: ..." line from the PR template. Bot PRs are skipped.
-# Example: "Fixes: Gowtham --> feat: support public and internal Jenkins"
+# Example: "Fixes: Gowtham KAN-123 --> feat: support public and internal Jenkins"
+# KAN-123 becomes a link to Jira through the repository autolink (Settings > Autolink references).
 #
 # Uses the `pull_request` trigger. GitHub blocks `pull_request_target` on public repos by default.
 # For PRs from forks, GitHub gives the workflow a read-only token, so the title is
@@ -32,10 +33,13 @@ jobs:
 
             // First non-empty line of the description, ignoring HTML comments.
             const body = (pr.body || "").replace(/<!--[\s\S]*?-->/g, "");
-            const firstLine = body.split(/\r?\n/).map(l => l.trim()).find(l => l) || "";
+            // Markdown links ("[KAN-123](https://...)") become their text: titles don't render
+            // Markdown; the repository autolink turns KAN-123 into a link there instead.
+            const firstLine = (body.split(/\r?\n/).map(l => l.trim()).find(l => l) || "")
+              .replace(/\[([^\]]+)\]\([^)\s]+\)/g, "$1");
 
             // Only a filled-in "Fixes: ..." line (the PR template's first line) becomes the prefix.
-            if (!/^Fixes:\s*\S/i.test(firstLine) || /Username \/ Jira ticket/i.test(firstLine)) {
+            if (!/^Fixes:\s*\S/i.test(firstLine) || /Username (\/ )?Jira[- ]ticket/i.test(firstLine)) {
               core.info(`No usable first line ("${firstLine}"); leaving title unchanged.`);
               return;
             }

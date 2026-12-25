@@ -27,8 +27,9 @@ old trailing-dot name broke Windows checkouts).
   `tools/_common.py`: `run()` (boto3 in a thread + error mapping), `compact`, output budget.
   `tools/api.py`: `aws_query_api` / `aws_invoke_api` (any service; secret ops refused, values
   masked); `tools/regions.py`; `tools/docs.py` (docs.aws.amazon.com only, `_fetch` patched in tests).
-  `tools/docs_search.py`: docs search via AWS's hosted MCP service (SigV4 when credentials
-  exist; `hosted_call` patched in tests, never hit the network).
+  `tools/docs_search.py`: docs search and AWS skills via AWS's hosted MCP service (SigV4 when
+  credentials exist; `hosted_call` patched in tests, never hit the network). Chunked text tools
+  size chunks with `chunk_end()` (JSON-encoded length vs output budget).
   Write tools live next to the read tools of their service (`ec2.py`, `s3.py`, `ecs.py`, `lambda_.py`).
 
 ## Rules
@@ -45,5 +46,5 @@ old trailing-dot name broke Windows checkouts).
   Tests must not read real `~/.aws` or write the real audit log (`tests/conftest.py`).
 - CI job `test` is bound to required checks `test (3.11|3.12|3.13)`: never rename it or add
   matrix keys. Bump the version in `pyproject.toml` and `__init__.py`, add a CHANGELOG entry.
-- Commits/PRs: first line `Fixes: Gowtham --> <type>: <summary>`, then sections Fixes /
+- Commits/PRs: first line `Fixes: Gowtham KAN-<n> --> <type>: <summary>` (no `/`; `KAN-<n>` autolinks to Jira), then sections Fixes /
   Description / Root Cause / Test Case / Reviewers. PRs into `aws-mcp-main` use the PR template.

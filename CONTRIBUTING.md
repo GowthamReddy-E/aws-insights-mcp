@@ -9,7 +9,9 @@ Thanks for helping improve AWS Insights MCP!
 4. Run `.venv/bin/ruff check .` and `.venv/bin/pytest -q`
 5. Open a pull request into `aws-mcp-main` and fill in every section of the PR template
    (Fixes, Description, Root Cause, Test Case, Reviewers). The first line of the
-   description is added to the PR title automatically, e.g. `Fixes: Gowtham --> feat: ...`
+   description is added to the PR title automatically, e.g. `Fixes: Gowtham KAN-123 --> feat: ...`
+   (write the ticket as a link, `[KAN-123](https://gowthame.atlassian.net/browse/KAN-123)`; the title
+   keeps the plain `KAN-123`, which the repository autolink links to Jira)
 
 New tools follow the rules in [CLAUDE.md](CLAUDE.md): `<service>_<verb>_<noun>` names, the right
 `@t.read` / `@t.write` / `@t.destructive` decorator, every AWS call through `aws(ctx).client(...)`

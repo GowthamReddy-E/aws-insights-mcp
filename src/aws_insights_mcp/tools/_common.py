@@ -121,6 +121,17 @@ def compact(value: Any) -> Any:
     return value
 
 
+def chunk_end(text: str, start: int, max_chars: int, budget: int, overhead: int = 1500) -> int:
+    """End index for text[start:end]: at most `max_chars`, and small enough that the chunk plus
+    `overhead` (other result fields) fits the output budget once JSON-encoded (escaping
+    newlines and quotes makes text longer)."""
+    end = min(len(text), start + max_chars)
+    limit = max(budget - overhead, 500)
+    while end > start and len(json.dumps(text[start:end], ensure_ascii=False)) > limit:
+        end = start + max(1, int((end - start) * 0.9))
+    return end
+
+
 def truncate(text: str, max_chars: int) -> str:
     if len(text) <= max_chars:
         return text
