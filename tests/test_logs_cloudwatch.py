@@ -72,7 +72,9 @@ async def test_cloudwatch_alarms():
 
 async def test_cloudwatch_metric_summary_and_downsampling():
     cw = boto3.client("cloudwatch")
-    now = dt.datetime.now(dt.UTC).replace(second=0, microsecond=0)
+    # Newest point one minute back: at :00 of the current minute it could equal the tool's end
+    # time (moto drops sub-second precision and excludes end), losing the value-0 point.
+    now = dt.datetime.now(dt.UTC).replace(second=0, microsecond=0) - dt.timedelta(minutes=1)
     for i in range(100):
         cw.put_metric_data(Namespace="App", MetricData=[{
             "MetricName": "Latency", "Value": float(i), "Unit": "Milliseconds",

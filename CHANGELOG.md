@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+- Flaky `test_cloudwatch_metric_summary_and_downsampling`: it failed when it ran in the first
+  second of a minute (seen on Windows CI).
+
 ## 0.4.0
 
 ### Added
