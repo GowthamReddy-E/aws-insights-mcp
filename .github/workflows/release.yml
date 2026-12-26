@@ -37,7 +37,7 @@ jobs:
           python -m venv /tmp/clean
           /tmp/clean/bin/pip install dist/*.whl -c requirements-lock.txt
           /tmp/clean/bin/python scripts/smoke_test.py /tmp/clean/bin/aws-insights-mcp
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
